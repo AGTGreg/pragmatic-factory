@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor Renewal Tracker — Prototype</title>
+<style>
+  :root {
+    --ink: #172033;
+    --muted: #667085;
+    --faint: #98a2b3;
+    --line: #e4e7ec;
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --red: #b42318;
+    --amber: #b54708;
+    --green: #067647;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  button, input, select, textarea { font: inherit; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 18px 28px; background: var(--surface); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mark {
+    width: 42px; height: 42px; border-radius: 12px; background: var(--blue); color: #fff;
+    display: grid; place-items: center; font-weight: 700; letter-spacing: .5px;
+  }
+  h1 { font-size: 18px; margin: 0; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .prototype {
+    font-size: 12px; font-weight: 600; color: var(--amber); background: #fffaeb;
+    border: 1px solid #fedf89; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .card-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .card strong { font-size: 26px; line-height: 1.1; }
+  .card-hint { font-size: 12px; color: var(--faint); }
+  .card.red { border-left: 4px solid #d92d20; }
+  .card.amber { border-left: 4px solid #f79009; }
+  .card.blue { border-left: 4px solid var(--blue); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-top: 18px; overflow: hidden; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+  .toolbar input[type="search"] { flex: 1 1 240px; min-width: 200px; }
+  input, select, textarea {
+    border: 1px solid #d0d5dd; border-radius: 9px; padding: 9px 11px;
+    background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus, button:focus-visible {
+    outline: 2px solid var(--blue); outline-offset: 1px;
+  }
+  .primary {
+    background: var(--blue); color: #fff; border: 1px solid var(--blue);
+    border-radius: 9px; padding: 9px 14px; font-weight: 600; cursor: pointer;
+  }
+  .primary:hover { background: var(--blue-dark); }
+  .ghost {
+    background: #fff; border: 1px solid #d0d5dd; border-radius: 9px;
+    padding: 7px 10px; cursor: pointer; color: #344054;
+  }
+  .ghost:hover { background: #f9fafb; }
+  .small { font-size: 12px; padding: 5px 9px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--line);
+    background: #fcfcfd;
+  }
+  td { padding: 12px 16px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr:hover td { background: #f9fafb; }
+  .sub { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+  .badge.red { background: #fef3f2; color: var(--red); }
+  .badge.amber { background: #fffaeb; color: var(--amber); }
+  .badge.blue { background: #eff8ff; color: #175cd3; }
+  .badge.gray { background: #f2f4f7; color: #475467; }
+  .empty { text-align: center; color: var(--muted); padding: 28px; }
+  .note { padding: 10px 16px; color: var(--faint); font-size: 12px; margin: 0; }
+  .drawer {
+    position: fixed; top: 0; right: 0; width: 430px; max-width: 94vw; height: 100%;
+    background: var(--surface); box-shadow: -20px 0 50px rgba(16, 24, 40, .18);
+    transform: translateX(102%); transition: transform .2s ease; z-index: 20;
+    overflow-y: auto; padding: 22px;
+  }
+  .drawer.open { transform: translateX(0); }
+  .overlay { position: fixed; inset: 0; background: rgba(16, 24, 40, .35); z-index: 15; }
+  .overlay[hidden] { display: none; }
+  .drawer h2 { margin: 0 0 4px; font-size: 20px; }
+  .meta { color: var(--muted); font-size: 12px; margin: 0 0 18px; }
+  .drawer .badge { margin-bottom: 16px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #344054; margin-bottom: 5px; }
+  .field input, .field select, .field textarea { width: 100%; }
+  .field textarea { min-height: 80px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .drawer-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .modal-wrap {
+    position: fixed; inset: 0; background: rgba(16, 24, 40, .45); z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-wrap[hidden] { display: none; }
+  .modal-card {
+    background: var(--surface); border-radius: 16px; width: 560px; max-width: 100%;
+    max-height: 92vh; overflow-y: auto; padding: 22px;
+    box-shadow: 0 20px 60px rgba(16, 24, 40, .25);
+  }
+  .modal-card h2 { margin: 0 0 16px; font-size: 20px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 860px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) {
+    .summary { grid-template-columns: 1fr; }
+    .topbar { padding: 14px 16px; }
+    main { padding: 16px; }
+    .drawer { width: 100%; }
+    .prototype { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">VR</div>
+    <div>
+      <h1>Vendor Renewal Tracker</h1>
+      <p>Northwind Services · Procurement</p>
+    </div>
+  </div>
+  <span class="prototype">Prototype — mock data only</span>
+</header>
+
+<main>
+  <section class="summary" id="summary" aria-label="Renewal summary"></section>
+
+  <section class="panel" aria-label="Vendor renewals">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search vendor, category, or owner…" aria-label="Search vendors">
+      <select id="statusFilter" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="overdue">Overdue</option>
+        <option value="due30">Due in 30 days</option>
+        <option value="due90">Next 90 days</option>
+        <option value="later">Later</option>
+        <option value="done">Done</option>
+      </select>
+      <select id="ownerFilter" aria-label="Filter by owner">
+        <option value="all">All owners</option>
+      </select>
+      <button class="primary" id="addButton" type="button">+ Add vendor</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vendor</th>
+            <th>Renewal date</th>
+            <th>Owner</th>
+            <th>Annual cost</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="vendorRows"></tbody>
+      </table>
+    </div>
+    <p class="note" id="resultNote"></p>
+  </section>
+</main>
+
+<div class="overlay" id="overlay" hidden></div>
+
+<aside class="drawer" id="detail" aria-hidden="true" aria-labelledby="dName">
+  <h2 id="dName">Vendor</h2>
+  <p class="meta" id="dMeta"></p>
+  <span class="badge gray" id="dBadge"></span>
+
+  <div class="field">
+    <label>Annual cost</label>
+    <div id="dCost" class="num" style="font-size:20px;font-weight:700;"></div>
+  </div>
+
+  <div class="field">
+    <label for="dOwner">Owner</label>
+    <select id="dOwner"></select>
+  </div>
+
+  <div class="row2">
+    <div class="field">
+      <label for="dRenewal">Renewal date</label>
+      <input id="dRenewal" type="date">
+    </div>
+    <div class="field">
+      <label for="dStage">Workflow stage</label>
+      <select id="dStage">
+        <option value="planned">Planned</option>
+        <option value="in progress">In progress</option>
+        <option value="done">Done</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="dNotes">Notes</label>
+    <textarea id="dNotes" placeholder="Renewal terms, owner handoff, next step…"></textarea>
+  </div>
+
+  <div class="drawer-actions">
+    <button class="primary" id="saveButton" type="button">Save changes</button>
+    <button class="ghost" id="cancelButton" type="button">Cancel</button>
+  </div>
+  <p class="note" style="padding:14px 0 0;">This prototype does not save to a database. Refreshing resets the data.</p>
+</aside>
+
+<div class="modal-wrap" id="addModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <h2 id="addTitle">Add vendor</h2>
+    <form id="addForm">
+      <div class="field">
+        <label for="aName">Vendor name *</label>
+        <input id="aName" required placeholder="e.g. Atlassian">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="aCategory">Category</label>
+          <input id="aCategory" placeholder="e.g. Software">
+        </div>
+        <div class="field">
+          <label for="aCost">Annual cost (€)</label>
+          <input id="aCost" type="number" min="0" step="1" placeholder="48000">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="aStart">Contract start</label>
+          <input id="aStart" type="date">
+        </div>
+        <div class="field">
+          <label for="aEnd">Contract end</label>
+          <input id="aEnd" type="date">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="aRenewal">Renewal date *</label>
+          <input id="aRenewal" type="date" required>
+        </div>
+        <div class="field">
+          <label for="aOwner">Owner *</label>
+          <select id="aOwner" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="aStage">Workflow stage</label>
+        <select id="aStage">
+          <option value="planned">Planned</option>
+          <option value="in progress">In progress</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="aNotes">Notes</label>
+        <textarea id="aNotes" placeholder="Optional"></textarea>
+      </div>
+      <div class="drawer-actions">
+        <button class="primary" type="submit">Add vendor</button>
+        <button class="ghost" id="addCancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const TODAY = new Date('2026-11-30T00:00:00');
+  const OWNERS = ['Alex Rivera', 'Priya Nair', 'Sam Okafor', 'Maya Chen', 'Jordan Lee'];
+  const moneyFmt = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  let nextId = 9;
+  let vendors = [
+    { id: 1, name: 'Atlassian', category: 'Software', start: '2024-12-15', end: '2026-12-31', renewal: '2026-12-15', owner: 'Alex Rivera', cost: 48000, stage: 'planned', notes: 'SSO add-on renewal; confirm seat count with IT.' },
+    { id: 2, name: 'Amazon Web Services', category: 'Cloud', start: '2024-02-01', end: '2027-01-31', renewal: '2027-01-31', owner: 'Priya Nair', cost: 320000, stage: 'planned', notes: 'Annual commitment; finance wants the reserved-instance breakdown.' },
+    { id: 3, name: 'Salesforce', category: 'CRM', start: '2025-03-01', end: '2027-03-01', renewal: '2027-03-01', owner: 'Sam Okafor', cost: 180000, stage: 'planned', notes: 'Renewal quote expected in January.' },
+    { id: 4, name: 'Slack', category: 'Software', start: '2023-11-20', end: '2026-11-20', renewal: '2026-11-20', owner: 'Alex Rivera', cost: 36000, stage: 'planned', notes: 'Overdue — auto-renewal notice sent; confirm whether we stay.' },
+    { id: 5, name: 'Figma', category: 'Design', start: '2025-02-14', end: '2027-02-14', renewal: '2027-02-14', owner: 'Maya Chen', cost: 24000, stage: 'in progress', notes: 'Negotiating an enterprise tier.' },
+    { id: 6, name: 'Datadog', category: 'Observability', start: '2025-04-30', end: '2027-04-30', renewal: '2027-04-30', owner: 'Priya Nair', cost: 96000, stage: 'planned', notes: 'Usage grew 20% this year; review before renewal.' },
+    { id: 7, name: 'Zoom', category: 'Software', start: '2024-12-31', end: '2026-12-31', renewal: '2026-12-31', owner: 'Sam Okafor', cost: 60000, stage: 'planned', notes: 'Consolidate with the Teams contract if possible.' },
+    { id: 8, name: 'DocuSign', category: 'Legal', start: '2025-05-15', end: '2027-05-15', renewal: '2027-05-15', owner: 'Maya Chen', cost: 30000, stage: 'planned', notes: 'Legal owns the renewal; no action this quarter.' }
+  ];
+
+  const state = { search: '', status: 'all', owner: 'all', selected: null };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => moneyFmt.format(n);
+  const date = (s) => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+  function dueInfo(v) {
+    const d = new Date(v.renewal + 'T00:00:00');
+    const days = Math.round((d - TODAY) / 86400000);
+    if (v.stage === 'done') return { key: 'done', label: 'Done', cls: 'gray', days };
+    if (days < 0) return { key: 'overdue', label: 'Overdue by ' + Math.abs(days) + 'd', cls: 'red', days };
+    if (days === 0) return { key: 'due30', label: 'Due today', cls: 'amber', days };
+    if (days <= 30) return { key: 'due30', label: 'Due in ' + days + 'd', cls: 'amber', days };
+    if (days <= 90) return { key: 'due90', label: 'Due in ' + days + 'd', cls: 'blue', days };
+    return { key: 'later', label: 'Later', cls: 'gray', days };
+  }
+
+  function card(label, value, hint, cls) {
+    return '<div class="card ' + cls + '"><span class="card-label">' + label + '</span><strong>' + value + '</strong><span class="card-hint">' + hint + '</span></div>';
+  }
+
+  function render() {
+    const enriched = vendors.map((v) => Object.assign({}, v, { due: dueInfo(v) }));
+    $('summary').innerHTML =
+      card('Overdue', enriched.filter((v) => v.due.key === 'overdue').length, 'Needs action now', 'red') +
+      card('Due in 30 days', enriched.filter((v) => v.due.key === 'due30').length, 'Next 30 days', 'amber') +
+      card('Next 90 days', enriched.filter((v) => v.due.key === 'due90').length, '31–90 days out', 'blue') +
+      card('Annual spend', money(enriched.reduce((s, v) => s + v.cost, 0)), 'All vendors in view', '');
+
+    const ownerFilter = $('ownerFilter');
+    const currentOwner = ownerFilter.value || 'all';
+    ownerFilter.innerHTML = '<option value="all">All owners</option>' +
+      OWNERS.map((o) => '<option value="' + esc(o) + '"' + (o === currentOwner ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+
+    const q = state.search.trim().toLowerCase();
+    const rows = enriched.filter((v) => {
+      if (state.status !== 'all' && v.due.key !== state.status) return false;
+      if (state.owner !== 'all' && v.owner !== state.owner) return false;
+      if (q && !(v.name + ' ' + v.category + ' ' + v.owner).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => a.due.days - b.due.days);
+
+    $('vendorRows').innerHTML = rows.length ? rows.map((v) =>
+      '<tr>' +
+        '<td><strong>' + esc(v.name) + '</strong><span class="sub">' + esc(v.category) + '</span></td>' +
+        '<td>' + date(v.renewal) + '</td>' +
+        '<td>' + esc(v.owner) + '</td>' +
+        '<td class="num">' + money(v.cost) + '</td>' +
+        '<td><span class="badge ' + v.due.cls + '">' + v.due.label + '</span></td>' +
+        '<td><button class="ghost small" data-open="' + v.id + '">Open</button></td>' +
+      '</tr>'
+    ).join('') : '<tr><td colspan="6" class="empty">No renewals match these filters.</td></tr>';
+
+    $('resultNote').textContent = rows.length + ' of ' + vendors.length + ' vendors · ' + money(rows.reduce((s, v) => s + v.cost, 0)) + ' annual cost shown';
+  }
+
+  function openDetail(id) {
+    const v = vendors.find((x) => x.id === id);
+    if (!v) return;
+    state.selected = id;
+    $('dName').textContent = v.name;
+    $('dMeta').textContent = v.category + ' · ' + date(v.start) + ' – ' + date(v.end);
+    $('dOwner').value = v.owner;
+    $('dRenewal').value = v.renewal;
+    $('dStage').value = v.stage;
+    $('dCost').textContent = money(v.cost);
+    $('dNotes').value = v.notes || '';
+    const due = dueInfo(v);
+    const badge = $('dBadge');
+    badge.textContent = due.label;
+    badge.className = 'badge ' + due.cls;
+    $('detail').classList.add('open');
+    $('detail').setAttribute('aria-hidden', 'false');
+    $('overlay').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('dOwner').focus();
+  }
+
+  function closeDetail() {
+    $('detail').classList.remove('open');
+    $('detail').setAttribute('aria-hidden', 'true');
+    $('overlay').hidden = true;
+    document.body.style.overflow = '';
+    state.selected = null;
+  }
+
+  function saveDetail() {
+    const v = vendors.find((x) => x.id === state.selected);
+    if (!v) return;
+    const renewal = $('dRenewal').value;
+    if (!renewal) { toast('Renewal date is required'); return; }
+    v.owner = $('dOwner').value;
+    v.renewal = renewal;
+    v.stage = $('dStage').value;
+    v.notes = $('dNotes').value;
+    closeDetail();
+    render();
+    toast('Renewal updated');
+  }
+
+  function openAdd() {
+    $('addForm').reset();
+    $('aOwner').value = OWNERS[0];
+    $('addModal').hidden = false;
+    $('aName').focus();
+  }
+
+  function closeAdd() { $('addModal').hidden = true; }
+
+  function addVendor(event) {
+    event.preventDefault();
+    const name = $('aName').value.trim();
+    const renewal = $('aRenewal').value;
+    const owner = $('aOwner').value;
+    if (!name || !renewal || !owner) { toast('Vendor, renewal date, and owner are required'); return; }
+    if (vendors.some((v) => v.name.toLowerCase() === name.toLowerCase())) {
+      if (!confirm('A vendor with this name already exists. Add it anyway?')) return;
+    }
+    vendors.push({
+      id: nextId++,
+      name: name,
+      category: $('aCategory').value.trim() || 'Uncategorised',
+      start: $('aStart').value || renewal,
+      end: $('aEnd').value || renewal,
+      renewal: renewal,
+      owner: owner,
+      cost: Number($('aCost').value) || 0,
+      stage: $('aStage').value,
+      notes: $('aNotes').value.trim()
+    });
+    closeAdd();
+    render();
+    toast('Vendor added');
+  }
+
+  let toastTimer;
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  $('search').addEventListener('input', (e) => { state.search = e.target.value; render(); });
+  $('statusFilter').addEventListener('change', (e) => { state.status = e.target.value; render(); });
+  $('ownerFilter').addEventListener('change', (e) => { state.owner = e.target.value; render(); });
+  $('addButton').addEventListener('click', openAdd);
+  $('addCancel').addEventListener('click', closeAdd);
+  $('addForm').addEventListener('submit', addVendor);
+  $('saveButton').addEventListener('click', saveDetail);
+  $('cancelButton').addEventListener('click', closeDetail);
+  $('overlay').addEventListener('click', closeDetail);
+  $('vendorRows').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-open]');
+    if (button) { openDetail(Number(button.dataset.open)); return; }
+    const row = e.target.closest('tr');
+    if (row && row.querySelector('[data-open]')) openDetail(Number(row.querySelector('[data-open]').dataset.open));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('addModal').hidden) closeAdd();
+    else if ($('detail').classList.contains('open')) closeDetail();
+  });
+
+  $('dOwner').innerHTML = OWNERS.map((o) => '<option>' + esc(o) + '</option>').join('');
+  $('aOwner').innerHTML = OWNERS.map((o) => '<option>' + esc(o) + '</option>').join('');
+  render();
+</script>
+</body>
+</html>
