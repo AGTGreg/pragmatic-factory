@@ -116,3 +116,7 @@ See the full example in [`examples/vendor-renewal-tracker/`](examples/vendor-ren
 ## Status
 
 Version 0.1.0. Early draft. MIT licensed. Test it on one real problem before using it for anything important.
+
+## Maintainers
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the layout, checks, and release steps. Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
